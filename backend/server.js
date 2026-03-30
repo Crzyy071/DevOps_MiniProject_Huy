@@ -4,90 +4,45 @@ const cors = require('cors');
 require('dotenv').config();
 
 const app = express();
-
-// --- 1. Middleware ---
 app.use(cors());
 app.use(express.json());
 
-// --- 2. Cấu hình biến môi trường ---
-const PORT = process.env.PORT || 5000;
-// Sử dụng 'db' thay vì 'localhost' để chạy trong Docker
-const DB_URL = process.env.DB_URL || 'mongodb://db:27017/studentdb';
-const APP_NAME = process.env.APP_NAME || 'My Student App';
+mongoose.connect(process.env.DB_URL)
+    .then(() => console.log(" Kết nối DB thành công"))
+    .catch(err => console.error(" Lỗi DB:", err));
 
-// --- 3. Kết nối Database ---
-mongoose.connect(DB_URL)
-    .then(() => console.log('✅ Connected to MongoDB'))
-    .catch(err => console.error('❌ Connection error:', err));
+const StudentSchema = new mongoose.Schema({ name: String, msv: String, class: String });
+const Student = mongoose.model('Student', StudentSchema);
 
-// --- 4. Schema & Model ---
-const Student = mongoose.model('Student', {
-    name: String,
-    msv: String,
-    class: String
-});
+// 1. Health Check
+app.get('/health', (req, res) => res.json({ status: "ok" }));
 
-// --- 5. API ROUTES ---
-
-// 5.1 Lấy danh sách sinh viên
+// 2. Lấy danh sách tất cả sinh viên
 app.get('/api/students', async (req, res) => {
-    try {
-        const students = await Student.find();
-        res.json(students);
-    } catch (err) {
-        res.status(500).json({ message: "Lỗi khi lấy dữ liệu" });
-    }
+    const students = await Student.find();
+    res.json(students);
 });
 
-// 5.2 Thêm sinh viên mới
+// 3. Thêm sinh viên mới (POST)
 app.post('/api/students', async (req, res) => {
-    try {
-        const newStudent = new Student(req.body);
-        await newStudent.save();
-        res.status(201).json(newStudent);
-    } catch (err) {
-        res.status(400).json({ message: "Lỗi khi lưu dữ liệu" });
-    }
+    const newStudent = await Student.create(req.body);
+    res.json(newStudent);
 });
 
-// 5.3 CẬP NHẬT SINH VIÊN (SỬA LỖI NÚT LƯU THAY ĐỔI)
+// 4. Cập nhật thông tin sinh viên (PUT)
 app.put('/api/students/:id', async (req, res) => {
-    try {
-        const { name, msv, class: className } = req.body;
-        const updatedStudent = await Student.findByIdAndUpdate(
-            req.params.id, 
-            { name, msv, class: className }, 
-            { new: true } // Trả về dữ liệu sau khi đã cập nhật
-        );
-        if (!updatedStudent) return res.status(404).json({ message: "Không tìm thấy sinh viên" });
-        res.json(updatedStudent);
-    } catch (err) {
-        res.status(400).json({ message: "Lỗi khi cập nhật dữ liệu trên Server" });
-    }
+    const updated = await Student.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    res.json(updated);
 });
 
-// 5.4 XÓA SINH VIÊN
+// 5. Xóa sinh viên (DELETE)
 app.delete('/api/students/:id', async (req, res) => {
-    try {
-        const result = await Student.findByIdAndDelete(req.params.id);
-        if (!result) return res.status(404).json({ message: "Không tìm thấy sinh viên để xóa" });
-        res.json({ message: "Xóa thành công" });
-    } catch (err) {
-        res.status(500).json({ message: "Lỗi khi xóa dữ liệu" });
-    }
+    await Student.findByIdAndDelete(req.params.id);
+    res.json({ message: "Đã xóa" });
 });
 
-// --- 6. Health Check Endpoint (Mục 3.2 trong báo cáo) ---
-app.get('/health', (req, res) => {
-    res.json({ "status": "ok" });
-});
-
-// Trang chủ Backend
+const PORT = process.env.PORT || 5000;
 app.get('/', (req, res) => {
-    res.send(`<h1>${APP_NAME} is running</h1>`);
+    res.send('Backend DevOps của Huy đang chạy! Thử truy cập /api/students hoặc /health');
 });
-
-// --- 7. Start Server ---
-app.listen(PORT, () => {
-    console.log(`🚀 ${APP_NAME} listening on port ${PORT}`);
-});
+app.listen(PORT, () => console.log(`🚀 Backend chạy tại port ${PORT}`));

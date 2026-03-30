@@ -4,31 +4,23 @@
     <meta charset="UTF-8">
     <title>Quản lý Sinh viên - DevOps Huy</title>
     <style>
+        /* --- Giao diện giữ nguyên như cũ của bạn --- */
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f7; padding: 20px; }
-        .container { max-width: 1000px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
         h1, h2 { color: #2c3e50; text-align: center; }
         .form-group { margin-bottom: 15px; display: flex; gap: 10px; justify-content: center; }
         input { padding: 10px; border: 1px solid #ddd; border-radius: 5px; width: 100%; }
-        
-        button { padding: 8px 12px; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold; font-size: 0.85em; transition: 0.2s; white-space: nowrap; }
+        button { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold; font-size: 0.9em; transition: 0.2s; }
         button:hover { opacity: 0.8; }
-        
-        .btn-add { background: #27ae60; padding: 10px 20px; font-size: 0.9em; }
+        .btn-add { background: #27ae60; padding: 10px 20px; }
+        .btn-delete { background: #e74c3c; margin-right: 5px; }
         .btn-edit { background: #f39c12; }
-        .btn-delete { background: #e74c3c; }
-        .btn-about { background: #34495e; } 
-        
         .btn-save { background: #3498db; width: 100%; padding: 10px; margin-top: 15px; }
         .btn-close { background: #95a5a6; width: 100%; padding: 10px; margin-top: 5px; }
-
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { border: 1px solid #eee; padding: 12px; text-align: left; }
         th { background: #f8f9fa; color: #7f8c8d; }
-        
-        .action-group { display: flex; gap: 5px; }
-
-        .status-bar { font-size: 0.9em; margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; text-align: center; color: #7f8c8d; }
-        
+        .status-bar { font-size: 0.9em; margin-top: 20px; border-top: 1px solid #eee; padding-top: 10px; text-align: center; color: #7f8c8d; }
         .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
         .modal-content { background: white; margin: 10% auto; padding: 30px; border-radius: 12px; width: 400px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); animation: slideDown 0.3s; }
         @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -80,9 +72,9 @@
 </div>
 
 <script>
-   const API_URL = 'http://localhost:5000/api/students';
+    const API_URL = 'http://localhost:5000/api/students';
 
-    // 1. Lấy danh sách sinh viên và hiển thị lên bảng
+    // 1. READ
     async function fetchStudents() {
         try {
             const res = await fetch(API_URL);
@@ -97,41 +89,40 @@
                         <td>${s.msv}</td>
                         <td>${s.class}</td>
                         <td>
-                            <div class="action-group">
-                                <button class="btn-edit" onclick="openEditModal('${s._id}', '${s.name}', '${s.msv}', '${s.class}')">Sửa</button>
-                                <button class="btn-delete" onclick="deleteStudent('${s._id}')">Xóa</button>
-                                
-                                <button class="btn-about" onclick="window.open('about.html?msv=${s.msv}', '_blank')">Hồ sơ</button>
-                            </div>
+                            <button class="btn-delete" onclick="deleteStudent('${s._id}')">Xóa</button>
+                            <button class="btn-edit" onclick="openEditModal('${s._id}', '${s.name}', '${s.msv}', '${s.class}')">Sửa</button>
                         </td>
                     </tr>
                 `;
             });
-        } catch (err) { 
-            console.error("Lỗi tải dữ liệu", err); 
-        }
+        } catch (err) { console.error("Lỗi tải dữ liệu", err); }
     }
 
-    // 2. Thêm sinh viên mới
+    // 2. CREATE (Đã sửa lỗi trống)
     async function addStudent() {
         const name = document.getElementById('name').value.trim();
         const msv = document.getElementById('msv').value.trim();
         const className = document.getElementById('class').value.trim();
+
+        // Kiểm tra nếu có ô nào trống
         if (!name || !msv || !className) {
-            alert("Vui lòng nhập đầy đủ thông tin!");
-            return;
+            alert("Vui lòng nhập đầy đủ thông tin trước khi thêm!");
+            return; // Dừng hàm tại đây
         }
+
         await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, msv, class: className })
         });
+        
         document.querySelectorAll('.form-group input').forEach(i => i.value = '');
         fetchStudents();
     }
 
-    // 3. Quản lý Modal sửa thông tin
+    // 3. UPDATE (Đã sửa lỗi trống)
     const modal = document.getElementById('editModal');
+
     function openEditModal(id, name, msv, className) {
         document.getElementById('edit-id').value = id;
         document.getElementById('edit-name').value = name;
@@ -141,55 +132,46 @@
     }
 
     async function saveUpdate() {
-    // Lấy ID từ input ẩn trong Modal
-    const id = document.getElementById('edit-id').value; 
-    const name = document.getElementById('edit-name').value.trim();
-    const msv = document.getElementById('edit-msv').value.trim();
-    const className = document.getElementById('edit-class').value.trim();
+        const id = document.getElementById('edit-id').value;
+        const name = document.getElementById('edit-name').value.trim();
+        const msv = document.getElementById('edit-msv').value.trim();
+        const className = document.getElementById('edit-class').value.trim();
 
-    if (!name || !msv || !className) {
-        alert("Không được để trống thông tin!");
-        return;
-    }
+        // Kiểm tra trống khi sửa
+        if (!name || !msv || !className) {
+            alert("Không được để trống thông tin sinh viên!");
+            return;
+        }
 
-    try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const updatedData = { name, msv, class: className };
+
+        await fetch(`${API_URL}/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, msv, class: className })
+            body: JSON.stringify(updatedData)
         });
 
-        if (response.ok) {
-            alert("Cập nhật thành công!");
-            closeModal();
-            fetchStudents(); // Tải lại danh sách sau khi sửa thành công
-        } else {
-            alert("Lỗi khi cập nhật dữ liệu trên Server!");
-        }
-    } catch (err) {
-        console.error("Lỗi kết nối API:", err);
-        alert("Không thể kết nối đến Backend!");
+        closeModal();
+        fetchStudents();
     }
-}
 
     function closeModal() { modal.style.display = 'none'; }
     window.onclick = function(event) { if (event.target == modal) closeModal(); }
 
-    // 4. Xóa sinh viên
+    // 4. DELETE
     async function deleteStudent(id) {
-        if(confirm('Bạn có chắc muốn xóa sinh viên này?')) {
+        if(confirm('Bạn có chắc muốn xóa?')) {
             await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
             fetchStudents();
         }
     }
 
-    // 5. Kiểm tra trạng thái hệ thống (Health Check)
+    // 5. Health Check
     fetch('http://localhost:5000/health')
         .then(res => res.json())
         .then(data => document.getElementById('status').innerText = data.status);
 
-    // Khởi chạy lấy dữ liệu khi tải trang
     fetchStudents();
 </script>
-</body>v
+</body>
 </html>

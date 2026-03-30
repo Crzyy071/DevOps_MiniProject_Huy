@@ -1,35 +1,36 @@
 version: '3.8'
 
 services:
-  # 1. Database: MongoDB
-  db:
+  # 1. Dịch vụ Database (MongoDB)
+  database:
     image: mongo:latest
-    container_name: mongodb_container
+    container_name: mongodb_huy
     ports:
       - "27017:27017"
     volumes:
-      - mongo_data:/data/db # Giúp lưu trữ dữ liệu bền vững, không bị mất khi restart
+      - mongo-data:/data/db
 
-  # 2. Backend: Node.js API
+  # 2. Dịch vụ Backend (Node.js)
   backend:
     build: ./backend
-    container_name: backend_container
+    container_name: backend_huy
     ports:
       - "5000:5000"
-    depends_on:
-      - db # Đảm bảo DB khởi động trước Backend
     environment:
-      # QUAN TRỌNG: Huy phải sửa trong code backend kết nối tới mongodb://db:27017
-      - MONGO_URI=mongodb://db:27017/studentdb 
+      - PORT=5000
+      - DB_URL=mongodb://database:27017/devops_db
+      - APP_NAME="Huy DevOps Project"
+    depends_on:
+      - database
 
-  # 3. Frontend: Nginx
+  # 3. Dịch vụ Frontend (Nginx) - PHẦN MỚI THÊM
   frontend:
     build: ./frontend
-    container_name: frontend_container
+    container_name: frontend_huy
     ports:
-      - "8080:80"
+      - "8080:80"  # Bạn truy cập web qua http://localhost:8080
     depends_on:
-      - backend # Chờ backend sẵn sàng
+      - backend
 
 volumes:
-  mongo_data:
+  mongo-data:
