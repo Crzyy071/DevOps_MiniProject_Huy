@@ -1,0 +1,19 @@
+version: '3.8'
+services:
+  database:
+    image: mongo:latest
+    container_name: mongodb_devops
+    ports:
+      - "27017:27017"
+
+  backend:
+    build: ./backend
+    container_name: backend_devops
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - DB_URL=mongodb://database:27017/devops_db
+      - APP_NAME="My DevOps Project"
+    depends_on:
+      - database
