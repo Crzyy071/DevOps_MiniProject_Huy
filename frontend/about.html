@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Hồ sơ chi tiết</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); text-align: center; width: 320px; border-top: 6px solid #34495e; }
+        .avatar { width: 80px; height: 80px; background: #34495e; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 30px; margin: 0 auto 20px; font-weight: bold; }
+        h2 { color: #2c3e50; margin: 10px 0; }
+        p { color: #7f8c8d; margin: 8px 0; }
+    </style>
+</head>
+<body>
+    <div class="card" id="profile">
+        <p>Đang tải dữ liệu...</p>
+    </div>
+
+    <script>
+        // 1. Lấy MSV từ thanh địa chỉ (URL)
+        const params = new URLSearchParams(window.location.search);
+        const msvKey = params.get('msv');
+
+        async function loadProfile() {
+            try {
+                // 2. Gọi API lấy danh sách sinh viên
+                const res = await fetch('http://localhost:5000/api/students');
+                const students = await res.json();
+
+                // 3. Tìm sinh viên khớp với MSV đã lấy được
+                const student = students.find(s => s.msv === msvKey);
+
+                if (student) {
+                    const firstChar = student.name.charAt(0).toUpperCase();
+                    document.getElementById('profile').innerHTML = `
+                        <div class="avatar">${firstChar}</div>
+                        <h2>${student.name}</h2>
+                        <p><b>MSSV:</b> ${student.msv}</p>
+                        <p><b>Lớp:</b> ${student.class}</p>
+                        <hr style="border:0; border-top:1px solid #eee; margin:20px 0;">
+                        <p style="font-size: 0.8em;">Hệ thống Quản lý Sinh viên - DevOps</p>
+                    `;
+                } else {
+                    document.getElementById('profile').innerHTML = `<h2>Không tìm thấy sinh viên!</h2>`;
+                }
+            } catch (err) {
+                document.getElementById('profile').innerHTML = `<p>Lỗi kết nối Server!</p>`;
+            }
+        }
+        loadProfile();
+    </script>
+</body>
+</html>
