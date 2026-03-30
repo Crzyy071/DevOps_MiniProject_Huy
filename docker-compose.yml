@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  # 1. Dịch vụ Database (Dùng image có sẵn từ Docker Hub)
+  # 1. Dịch vụ Database (MongoDB)
   database:
     image: mongo:latest
     container_name: mongodb_huy
@@ -10,7 +10,7 @@ services:
     volumes:
       - mongo-data:/data/db
 
-  # 2. Dịch vụ Backend (Tự build từ thư mục ./backend)
+  # 2. Dịch vụ Backend (Node.js)
   backend:
     build: ./backend
     container_name: backend_huy
@@ -22,6 +22,15 @@ services:
       - APP_NAME="Huy DevOps Project"
     depends_on:
       - database
+
+  # 3. Dịch vụ Frontend (Nginx) - PHẦN MỚI THÊM
+  frontend:
+    build: ./frontend
+    container_name: frontend_huy
+    ports:
+      - "8080:80"  # Bạn truy cập web qua http://localhost:8080
+    depends_on:
+      - backend
 
 volumes:
   mongo-data:

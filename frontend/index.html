@@ -1,0 +1,38 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DevOps Mini Project - Huy</title>
+    <style>
+        body { font-family: Arial; text-align: center; padding-top: 50px; background: #f4f4f4; }
+        .card { background: white; padding: 20px; border-radius: 10px; display: inline-block; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Thông tin sinh viên</h1>
+        <div id="user-info">Đang tải dữ liệu...</div>
+        <hr>
+        <p>Trạng thái hệ thống: <b id="status">...</b></p>
+    </div>
+
+    <script>
+        // Gọi API từ Backend (chạy ở port 5000)
+        fetch('http://localhost:5000/about')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('user-info').innerHTML = `
+                    <p><b>Họ tên:</b> ${data.name}</p>
+                    <p><b>MSSV:</b> ${data.id}</p>
+                    <p><b>Lớp:</b> ${data.class}</p>
+                `;
+            });
+
+        fetch('http://localhost:5000/health')
+            .then(res => res.json())
+            .then(data => document.getElementById('status').innerText = data.status);
+    </script>
+</body>
+</html>
