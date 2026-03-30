@@ -1,19 +1,27 @@
 version: '3.8'
+
 services:
+  # 1. Dịch vụ Database (Dùng image có sẵn từ Docker Hub)
   database:
     image: mongo:latest
-    container_name: mongodb_devops
+    container_name: mongodb_huy
     ports:
       - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
 
+  # 2. Dịch vụ Backend (Tự build từ thư mục ./backend)
   backend:
     build: ./backend
-    container_name: backend_devops
+    container_name: backend_huy
     ports:
       - "5000:5000"
     environment:
       - PORT=5000
       - DB_URL=mongodb://database:27017/devops_db
-      - APP_NAME="My DevOps Project"
+      - APP_NAME="Huy DevOps Project"
     depends_on:
       - database
+
+volumes:
+  mongo-data:
